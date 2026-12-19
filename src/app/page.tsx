@@ -71,6 +71,19 @@ export default function PinStudioPage() {
   } | null>(null);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const qMediaUrl = params.get("mediaUrl");
+    const qMediaKind = params.get("mediaKind");
+    const qProductName = params.get("productName");
+    if (qMediaUrl) {
+      setMediaUrl(qMediaUrl);
+      setMediaKind(qMediaKind === "video" ? "video" : "image");
+    }
+    if (qProductName) {
+      setProductName(qProductName);
+      setKeyword(qProductName);
+    }
+
     fetch("/api/settings")
       .then((r) => r.json())
       .then((s: PublicSettings) => {

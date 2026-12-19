@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Layers, Settings, Sparkles, ShieldCheck, Radio } from "lucide-react";
+import { Film, Layers, Settings, Sparkles, ShieldCheck, Radio } from "lucide-react";
 
 const NAV_ITEMS = [
   { href: "/", label: "Pin Studio", icon: Sparkles },
+  { href: "/video-creator", label: "Video Creator", icon: Film },
   { href: "/queue", label: "Pins & Queue", icon: Layers },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
