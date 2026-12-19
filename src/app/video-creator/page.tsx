@@ -431,21 +431,25 @@ export default function VideoCreatorPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-2">
+          <span className="studio-eyebrow">
+            <Film className="h-3 w-3" />
+            FFmpeg Studio
+          </span>
+          <h1 className="text-3xl font-extrabold tracking-tight text-zinc-950">
             9:16 Auto Video Creator
           </h1>
           <p className="text-sm text-zinc-500">
             Turn product photos into scroll-stopping 1080×1920 vertical MP4
-            video Pins powered by FFmpeg—zero copyright risk.
+            video Pins—zero copyright risk.
           </p>
         </div>
         <button
           type="button"
           onClick={handleGenerateVideo}
           disabled={rendering || slides.length === 0}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-[var(--accent-hover)] disabled:opacity-60"
+          className="studio-btn-primary px-5 py-2.5 text-sm"
         >
           {rendering ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -500,7 +504,7 @@ export default function VideoCreatorPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Controls */}
         <div className="space-y-5 lg:col-span-7">
-          <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
+          <section className="studio-card p-5 sm:p-6">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-bold text-zinc-900">
                 1. Product Images ({slides.length}/6)
@@ -598,7 +602,7 @@ export default function VideoCreatorPage() {
             )}
           </section>
 
-          <section className="space-y-4 rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
+          <section className="studio-card space-y-4 p-5 sm:p-6">
             <h2 className="text-sm font-bold text-zinc-900">
               2. Hook Text & Branding
             </h2>
@@ -611,7 +615,7 @@ export default function VideoCreatorPage() {
                 type="text"
                 value={hookText}
                 onChange={(e) => setHookText(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900 focus:bg-white"
+                className="studio-input px-3.5 py-2.5 text-sm"
               />
               <div className="mt-2 flex flex-wrap gap-1.5">
                 {HOOK_PRESETS.map((preset) => (
@@ -637,7 +641,7 @@ export default function VideoCreatorPage() {
                   value={productName}
                   onChange={(e) => setProductName(e.target.value)}
                   placeholder="e.g. 360° Rotating Spice Rack"
-                  className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900 focus:bg-white"
+                  className="studio-input px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
@@ -649,7 +653,7 @@ export default function VideoCreatorPage() {
                   value={priceTag}
                   onChange={(e) => setPriceTag(e.target.value)}
                   placeholder="e.g. Under ₹499"
-                  className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900 focus:bg-white"
+                  className="studio-input px-3.5 py-2.5 text-sm"
                 />
               </div>
             </div>
@@ -662,12 +666,12 @@ export default function VideoCreatorPage() {
                 type="text"
                 value={ctaText}
                 onChange={(e) => setCtaText(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900 focus:bg-white"
+                className="studio-input px-3.5 py-2.5 text-sm"
               />
             </div>
           </section>
 
-          <section className="space-y-4 rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
+          <section className="studio-card space-y-4 p-5 sm:p-6">
             <h2 className="text-sm font-bold text-zinc-900">
               3. Style, Motion & Pacing
             </h2>
@@ -725,7 +729,7 @@ export default function VideoCreatorPage() {
         {/* Preview */}
         <div className="lg:col-span-5">
           <div className="space-y-4 lg:sticky lg:top-6">
-            <div className="overflow-hidden rounded-3xl border border-[var(--border)] bg-white p-4 shadow-sm">
+            <div className="pin-preview-shell overflow-hidden p-4">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
                   {generated ? "Rendered MP4 Video" : "Live 9:16 Slide Preview"}
@@ -741,12 +745,12 @@ export default function VideoCreatorPage() {
                   controls
                   autoPlay
                   loop
-                  className="mx-auto aspect-[9/16] max-h-[540px] w-full rounded-2xl bg-black object-contain"
+                  className="mx-auto aspect-[9/16] max-h-[540px] w-auto max-w-full rounded-2xl bg-black object-contain"
                 />
               ) : (
                 <canvas
                   ref={previewCanvasRef}
-                  className="mx-auto aspect-[9/16] max-h-[540px] w-full rounded-2xl bg-zinc-900 object-contain"
+                  className="mx-auto aspect-[9/16] max-h-[540px] w-auto max-w-full rounded-2xl bg-zinc-900"
                 />
               )}
 

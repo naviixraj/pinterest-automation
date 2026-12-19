@@ -70,14 +70,15 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
+      <header className="space-y-2">
+        <span className="studio-eyebrow">Configuration</span>
+        <h1 className="text-3xl font-extrabold tracking-tight text-zinc-950">
           Settings
         </h1>
         <p className="text-sm text-zinc-500">
           Configure your Amazon.in Associates tag, Gemini API key, and Pinterest
           API v5 credentials. All settings stay locally on your PC in{" "}
-          <code className="rounded bg-zinc-200/70 px-1 py-0.5 text-xs">
+          <code className="rounded bg-zinc-200/70 px-1.5 py-0.5 text-xs">
             data/store.json
           </code>
           .
@@ -93,7 +94,7 @@ export default function SettingsPage() {
 
       <form onSubmit={handleSave} className="space-y-5">
         {/* Amazon Associates */}
-        <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
+        <section className="studio-card p-5 sm:p-6">
           <h2 className="mb-4 text-sm font-bold text-zinc-900">
             Amazon Associates Account
           </h2>
@@ -107,7 +108,7 @@ export default function SettingsPage() {
                 value={amazonAssociateTag}
                 onChange={(e) => setAmazonAssociateTag(e.target.value)}
                 placeholder="e.g. yourname-21"
-                className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900 focus:bg-white"
+                className="studio-input px-3.5 py-2.5 text-sm"
               />
             </div>
             <div>
@@ -121,7 +122,7 @@ export default function SettingsPage() {
                     e.target.value as "amazon.in" | "amazon.com" | "amazon.co.uk"
                   )
                 }
-                className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900 focus:bg-white"
+                className="studio-input px-3.5 py-2.5 text-sm"
               >
                 <option value="amazon.in">Amazon.in (India)</option>
                 <option value="amazon.com">Amazon.com (US)</option>
@@ -138,13 +139,13 @@ export default function SettingsPage() {
               type="text"
               value={defaultDisclosure}
               onChange={(e) => setDefaultDisclosure(e.target.value)}
-              className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900 focus:bg-white"
+              className="studio-input px-3.5 py-2.5 text-sm"
             />
           </div>
         </section>
 
         {/* Gemini AI */}
-        <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
+        <section className="studio-card p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-bold text-zinc-900">
               <KeyRound className="h-4 w-4 text-violet-600" />
@@ -166,7 +167,7 @@ export default function SettingsPage() {
                 value={geminiApiKey}
                 onChange={(e) => setGeminiApiKey(e.target.value)}
                 placeholder="AIza..."
-                className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900 focus:bg-white"
+                className="studio-input px-3.5 py-2.5 text-sm"
               />
             </div>
             <div>
@@ -177,7 +178,7 @@ export default function SettingsPage() {
                 type="text"
                 value={geminiModel}
                 onChange={(e) => setGeminiModel(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900 focus:bg-white"
+                className="studio-input px-3.5 py-2.5 text-sm"
               />
             </div>
           </div>
@@ -188,7 +189,7 @@ export default function SettingsPage() {
         </section>
 
         {/* Pinterest API v5 */}
-        <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
+        <section className="studio-card p-5 sm:p-6">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-bold text-zinc-900">
               <ShieldCheck className="h-4 w-4 text-[var(--accent)]" />
@@ -211,7 +212,7 @@ export default function SettingsPage() {
                 value={pinterestAccessToken}
                 onChange={(e) => setPinterestAccessToken(e.target.value)}
                 placeholder="pina_..."
-                className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none focus:border-zinc-900 focus:bg-white"
+                className="studio-input px-3.5 py-2.5 text-sm"
               />
             </div>
 
@@ -236,7 +237,13 @@ export default function SettingsPage() {
                   onChange={(e) => setPinterestSandbox(e.target.checked)}
                   className="h-4 w-4 rounded accent-[var(--accent)]"
                 />
-                <span>Use Pinterest Sandbox API (`api-sandbox.pinterest.com`)</span>
+                <span>
+                  Use Pinterest Sandbox API (
+                  <code className="rounded bg-zinc-200/70 px-1 py-0.5 text-xs">
+                    api-sandbox.pinterest.com
+                  </code>
+                  )
+                </span>
               </label>
             </div>
           </div>
@@ -245,7 +252,7 @@ export default function SettingsPage() {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-zinc-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-60"
+          className="studio-btn-primary px-6 py-2.5 text-sm"
         >
           {saving ? (
             <Loader2 className="h-4 w-4 animate-spin" />

@@ -314,24 +314,35 @@ export default function PinStudioPage() {
     settings?.defaultDisclosure ||
     "As an Amazon Associate I earn from qualifying purchases. #ad #affiliate";
 
+  const stepDone = [
+    Boolean(mediaUrl || keyword.trim() || productName.trim()),
+    Boolean(amazonAffiliateUrl.trim()),
+    Boolean(title.trim() && description.trim()),
+    Boolean(boardId),
+  ];
+
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-2">
+          <span className="studio-eyebrow">
+            <Sparkles className="h-3 w-3" />
+            Affiliate Workflow
+          </span>
+          <h1 className="text-3xl font-extrabold tracking-tight text-zinc-950">
             Pin Studio
           </h1>
           <p className="text-sm text-zinc-500">
-            Turn an Instagram Reel or product keyword into an Amazon.in
-            affiliate Pinterest Pin.
+            Turn a product keyword or Reel inspiration into a ready-to-post
+            Amazon.in affiliate Pin.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={handleSaveDraft}
             disabled={saving}
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-white px-4 py-2 text-sm font-medium text-zinc-800 shadow-xs transition hover:bg-zinc-50 disabled:opacity-60"
+            className="studio-btn-secondary px-4 py-2.5 text-sm"
           >
             {saving ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -344,7 +355,7 @@ export default function PinStudioPage() {
             type="button"
             onClick={handlePublish}
             disabled={publishing}
-            className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[var(--accent-hover)] disabled:opacity-60"
+            className="studio-btn-primary px-5 py-2.5 text-sm"
           >
             {publishing ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -357,6 +368,33 @@ export default function PinStudioPage() {
           </button>
         </div>
       </header>
+
+      {/* Progress Stepper */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {["Source & Media", "Amazon.in Link", "AI SEO Copy", "Board & Post"].map(
+          (label, idx) => (
+            <div
+              key={label}
+              className={`flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold transition ${
+                stepDone[idx]
+                  ? "border-emerald-200 bg-emerald-50/80 text-emerald-800"
+                  : "border-[var(--border)] bg-white/75 text-zinc-500"
+              }`}
+            >
+              <span
+                className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
+                  stepDone[idx]
+                    ? "bg-emerald-600 text-white"
+                    : "bg-zinc-200 text-zinc-600"
+                }`}
+              >
+                {stepDone[idx] ? "✓" : idx + 1}
+              </span>
+              <span className="truncate">{label}</span>
+            </div>
+          )
+        )}
+      </div>
 
       {toast && (
         <div
@@ -377,7 +415,7 @@ export default function PinStudioPage() {
         {/* Left: 4-step workflow */}
         <div className="space-y-5 lg:col-span-7">
           {/* Step 1 */}
-          <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
+          <section className="studio-card p-5 sm:p-6">
             <div className="mb-4 flex items-center gap-2.5">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-white">
                 1
@@ -398,7 +436,7 @@ export default function PinStudioPage() {
                   value={instagramUrl}
                   onChange={(e) => setInstagramUrl(e.target.value)}
                   placeholder="https://www.instagram.com/reel/EXAMPLE/"
-                  className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-zinc-900 focus:bg-white"
+                  className="studio-input px-3.5 py-2.5 text-sm"
                 />
               </div>
 
@@ -412,7 +450,7 @@ export default function PinStudioPage() {
                     value={keyword}
                     onChange={(e) => setKeyword(e.target.value)}
                     placeholder="e.g. rotating spice rack organizer"
-                    className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-zinc-900 focus:bg-white"
+                    className="studio-input px-3.5 py-2.5 text-sm"
                   />
                 </div>
                 <div>
@@ -424,7 +462,7 @@ export default function PinStudioPage() {
                     value={productName}
                     onChange={(e) => setProductName(e.target.value)}
                     placeholder="e.g. 360° Rotating Spice Rack"
-                    className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-zinc-900 focus:bg-white"
+                    className="studio-input px-3.5 py-2.5 text-sm"
                   />
                 </div>
               </div>
@@ -438,7 +476,7 @@ export default function PinStudioPage() {
                   value={instagramCaption}
                   onChange={(e) => setInstagramCaption(e.target.value)}
                   placeholder="Paste key features or IG caption notes..."
-                  className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2 text-sm outline-none transition focus:border-zinc-900 focus:bg-white"
+                  className="studio-input px-3.5 py-2 text-sm"
                 />
               </div>
 
@@ -527,7 +565,7 @@ export default function PinStudioPage() {
           </section>
 
           {/* Step 2 */}
-          <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
+          <section className="studio-card p-5 sm:p-6">
             <div className="mb-4 flex items-center gap-2.5">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-white">
                 2
@@ -590,7 +628,7 @@ export default function PinStudioPage() {
           </section>
 
           {/* Step 3 */}
-          <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
+          <section className="studio-card p-5 sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-white">
@@ -646,7 +684,7 @@ export default function PinStudioPage() {
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="SEO-friendly Pinterest Pin title..."
-                  className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-zinc-900 focus:bg-white"
+                  className="studio-input px-3.5 py-2.5 text-sm"
                 />
               </div>
 
@@ -661,7 +699,7 @@ export default function PinStudioPage() {
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Helpful product description with keywords and CTA..."
-                  className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-zinc-900 focus:bg-white"
+                  className="studio-input px-3.5 py-2.5 text-sm"
                 />
               </div>
 
@@ -675,7 +713,7 @@ export default function PinStudioPage() {
                     value={hashtagsText}
                     onChange={(e) => setHashtagsText(e.target.value)}
                     placeholder="#amazonfinds #amazonindia"
-                    className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2 text-xs outline-none transition focus:border-zinc-900 focus:bg-white"
+                    className="studio-input px-3.5 py-2 text-xs"
                   />
                 </div>
                 <div>
@@ -687,7 +725,7 @@ export default function PinStudioPage() {
                     value={altText}
                     onChange={(e) => setAltText(e.target.value)}
                     placeholder="Concise description of the image"
-                    className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2 text-xs outline-none transition focus:border-zinc-900 focus:bg-white"
+                    className="studio-input px-3.5 py-2 text-xs"
                   />
                 </div>
               </div>
@@ -705,7 +743,7 @@ export default function PinStudioPage() {
           </section>
 
           {/* Step 4 */}
-          <section className="rounded-2xl border border-[var(--border)] bg-white p-5 shadow-xs">
+          <section className="studio-card p-5 sm:p-6">
             <div className="mb-4 flex items-center gap-2.5">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 text-xs font-bold text-white">
                 4
@@ -723,7 +761,7 @@ export default function PinStudioPage() {
                 setBoardId(e.target.value);
                 setBoardName(selected?.name || "");
               }}
-              className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3.5 py-2.5 text-sm outline-none transition focus:border-zinc-900 focus:bg-white"
+              className="studio-input px-3.5 py-2.5 text-sm"
             >
               {boards.map((b) => (
                 <option key={b.id} value={b.id}>

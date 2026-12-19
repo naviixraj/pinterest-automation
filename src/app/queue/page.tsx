@@ -94,22 +94,50 @@ export default function QueuePage() {
   return (
     <div className="space-y-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-zinc-900">
+        <div className="space-y-2">
+          <span className="studio-eyebrow">Pipeline</span>
+          <h1 className="text-3xl font-extrabold tracking-tight text-zinc-950">
             Pins & Queue
           </h1>
           <p className="text-sm text-zinc-500">
             Review saved drafts, simulated publishes, and live Pinterest Pins.
           </p>
         </div>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--accent-hover)]"
-        >
+        <Link href="/" className="studio-btn-primary px-5 py-2.5 text-sm">
           <Plus className="h-4 w-4" />
           Create New Pin
         </Link>
       </header>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: "Total Pins", value: pins.length, color: "text-zinc-950" },
+          {
+            label: "Drafts",
+            value: pins.filter((p) => p.status === "draft").length,
+            color: "text-zinc-700",
+          },
+          {
+            label: "Simulated",
+            value: pins.filter((p) => p.status === "simulated").length,
+            color: "text-amber-700",
+          },
+          {
+            label: "Published",
+            value: pins.filter((p) => p.status === "published").length,
+            color: "text-emerald-700",
+          },
+        ].map((stat) => (
+          <div key={stat.label} className="studio-card px-4 py-3.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              {stat.label}
+            </p>
+            <p className={`mt-1 text-2xl font-extrabold ${stat.color}`}>
+              {stat.value}
+            </p>
+          </div>
+        ))}
+      </div>
 
       <div className="flex flex-wrap gap-2">
         {(["all", "draft", "simulated", "published", "failed"] as const).map(
@@ -155,7 +183,7 @@ export default function QueuePage() {
             return (
               <article
                 key={pin.id}
-                className="flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-white shadow-xs"
+                className="studio-card flex flex-col overflow-hidden"
               >
                 <div className="relative h-44 w-full bg-zinc-100">
                   {pin.mediaUrl && pin.mediaKind === "image" ? (
