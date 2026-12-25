@@ -54,7 +54,9 @@ export async function POST(req: Request) {
   const tmpDir = path.join(os.tmpdir(), `pinflow-video-${jobId}`);
   const uploadsDir = path.join(process.cwd(), "public", "uploads");
   const outputFilename = `pin_video_${Date.now()}_${jobId}.mp4`;
+  const coverFilename = `pin_cover_${Date.now()}_${jobId}.jpg`;
   const outputPath = path.join(uploadsDir, outputFilename);
+  const coverPath = path.join(uploadsDir, coverFilename);
 
   try {
     await mkdir(tmpDir, { recursive: true });
@@ -117,8 +119,29 @@ export async function POST(req: Request) {
 
     await runFfmpeg(args);
 
+    // Extract a crisp JPG cover thumbnail from the first scene for Pinterest Video Pins
+    let coverImageUrl: string | undefined;
+    try {
+      await runFfmpeg([
+        "-y",
+        "-i",
+        outputPath,
+        "-ss",
+        "0.25",
+        "-vframes",
+        "1",
+        "-q:v",
+        "2",
+        coverPath,
+      ]);
+      coverImageUrl = `/uploads/${coverFilename}`;
+    } catch {
+      coverImageUrl = undefined;
+    }
+
     return NextResponse.json({
       url: `/uploads/${outputFilename}`,
+      coverImageUrl,
       filename: outputFilename,
       slidesCount: slidePaths.length,
       durationSeconds: Number((slidePaths.length * durationPerSlide).toFixed(1)),

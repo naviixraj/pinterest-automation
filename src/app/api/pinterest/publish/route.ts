@@ -41,6 +41,7 @@ export async function POST(req: Request) {
     boardName: (body.boardName || store.settings.defaultBoardName).trim(),
     mediaKind: body.mediaKind || "none",
     mediaUrl: (body.mediaUrl || "").trim(),
+    coverImageUrl: body.coverImageUrl ? body.coverImageUrl.trim() : undefined,
     status: "draft",
     createdAt: body.createdAt || now,
     updatedAt: now,

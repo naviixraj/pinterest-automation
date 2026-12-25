@@ -107,41 +107,180 @@ export function composeFullDescription(
   return combined.length <= 500 ? combined : `${combined.slice(0, 497).trimEnd()}…`;
 }
 
+async function readLocalUpload(localUrl: string): Promise<{
+  buffer: Buffer;
+  contentType: string;
+  filename: string;
+}> {
+  const safeUrl = localUrl.replace(/^\/+/, "");
+  const filePath = path.join(process.cwd(), "public", safeUrl);
+  const buffer = await readFile(filePath);
+  const ext = path.extname(filePath).toLowerCase();
+  const contentType =
+    ext === ".png"
+      ? "image/png"
+      : ext === ".webp"
+        ? "image/webp"
+        : ext === ".mp4"
+          ? "video/mp4"
+          : ext === ".mov"
+            ? "video/quicktime"
+            : "image/jpeg";
+  return { buffer, contentType, filename: path.basename(filePath) };
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function uploadVideoToPinterestMedia(params: {
+  baseUrl: string;
+  token: string;
+  videoUrl: string;
+  coverImageUrl?: string;
+}): Promise<Record<string, unknown>> {
+  // 1. Register video upload with Pinterest API v5
+  const registerRes = await fetch(`${params.baseUrl}/media`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${params.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ media_type: "video" }),
+  });
+
+  const regData = await registerRes.json().catch(() => ({}));
+  if (!registerRes.ok || !regData?.media_id || !regData?.upload_url) {
+    throw new Error(
+      `Pinterest /v5/media registration failed (HTTP ${registerRes.status}): ${
+        regData?.message || JSON.stringify(regData).slice(0, 160)
+      }`
+    );
+  }
+
+  const mediaId = String(regData.media_id);
+  const uploadUrl = String(regData.upload_url);
+  const uploadParams = (regData.upload_parameters || {}) as Record<string, string>;
+
+  // 2. Load MP4 bytes (local /uploads/ or HTTPS URL)
+  let videoBuffer: Buffer;
+  let videoFilename = "pin_video.mp4";
+  let videoMime = "video/mp4";
+
+  if (params.videoUrl.startsWith("/uploads/")) {
+    const file = await readLocalUpload(params.videoUrl);
+    videoBuffer = file.buffer;
+    videoFilename = file.filename;
+    videoMime = file.contentType;
+  } else if (
+    params.videoUrl.startsWith("http://") ||
+    params.videoUrl.startsWith("https://")
+  ) {
+    const dl = await fetch(params.videoUrl);
+    if (!dl.ok) {
+      throw new Error(`Could not download video URL (HTTP ${dl.status}).`);
+    }
+    videoBuffer = Buffer.from(await dl.arrayBuffer());
+  } else {
+    throw new Error("Unsupported video URL. Generate a video or paste an HTTPS MP4 URL.");
+  }
+
+  // 3. Upload MP4 via multipart form-data to Pinterest's signed upload_url
+  const form = new FormData();
+  for (const [k, v] of Object.entries(uploadParams)) {
+    form.append(k, String(v));
+  }
+  form.append(
+    "file",
+    new Blob([new Uint8Array(videoBuffer)], { type: videoMime }),
+    videoFilename
+  );
+
+  const uploadRes = await fetch(uploadUrl, {
+    method: "POST",
+    body: form,
+  });
+  if (!uploadRes.ok && uploadRes.status !== 204) {
+    const errText = await uploadRes.text().catch(() => "");
+    throw new Error(
+      `Video file upload to Pinterest storage failed (HTTP ${uploadRes.status}): ${errText.slice(0, 160)}`
+    );
+  }
+
+  // 4. Poll /v5/media/{media_id} until Pinterest finishes processing
+  let ready = false;
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await sleep(2000);
+    const statusRes = await fetch(`${params.baseUrl}/media/${encodeURIComponent(mediaId)}`, {
+      headers: { Authorization: `Bearer ${params.token}` },
+      cache: "no-store",
+    });
+    if (!statusRes.ok) continue;
+    const statusData = await statusRes.json().catch(() => ({}));
+    const status = String(statusData?.status || "").toLowerCase();
+    if (status === "succeeded") {
+      ready = true;
+      break;
+    }
+    if (status === "failed") {
+      throw new Error("Pinterest video processing failed on their server.");
+    }
+  }
+
+  if (!ready) {
+    throw new Error(
+      "Pinterest is still processing the video upload. Please wait a moment and retry posting from Queue."
+    );
+  }
+
+  // 5. Attach extracted JPG cover image when available, otherwise use keyframe
+  const mediaSource: Record<string, unknown> = {
+    source_type: "video_id",
+    media_id: mediaId,
+  };
+
+  if (params.coverImageUrl?.startsWith("/uploads/")) {
+    try {
+      const cover = await readLocalUpload(params.coverImageUrl);
+      mediaSource.cover_image_content_type = cover.contentType;
+      mediaSource.cover_image_data = cover.buffer.toString("base64");
+    } catch {
+      mediaSource.cover_image_key_frame_time = 250;
+    }
+  } else {
+    mediaSource.cover_image_key_frame_time = 250;
+  }
+
+  return mediaSource;
+}
+
 async function resolveMediaSource(
-  mediaUrl: string,
-  mediaKind: PinDraft["mediaKind"]
+  pin: PinDraft,
+  baseUrl: string,
+  token: string
 ): Promise<Record<string, unknown> | null> {
-  const trimmed = mediaUrl.trim();
+  const trimmed = pin.mediaUrl.trim();
   if (!trimmed) return null;
 
+  if (pin.mediaKind === "video") {
+    return uploadVideoToPinterestMedia({
+      baseUrl,
+      token,
+      videoUrl: trimmed,
+      coverImageUrl: pin.coverImageUrl,
+    });
+  }
+
   if (trimmed.startsWith("/uploads/")) {
-    const filePath = path.join(process.cwd(), "public", trimmed);
-    const buf = await readFile(filePath);
-    const ext = path.extname(filePath).toLowerCase();
-    const contentType =
-      ext === ".png"
-        ? "image/png"
-        : ext === ".webp"
-          ? "image/webp"
-          : "image/jpeg";
-    if (mediaKind === "video") {
-      throw new Error(
-        "Direct local video upload to Pinterest requires the multi-step /v5/media registration flow. Use an image or a public HTTPS video/image URL for one-click publish."
-      );
-    }
+    const file = await readLocalUpload(trimmed);
     return {
       source_type: "image_base64",
-      content_type: contentType,
-      data: buf.toString("base64"),
+      content_type: file.contentType,
+      data: file.buffer.toString("base64"),
     };
   }
 
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-    if (mediaKind === "video") {
-      throw new Error(
-        "Pinterest API v5 video Pins require /v5/media upload first. For now, upload/link an image thumbnail to publish directly via API v5."
-      );
-    }
     return {
       source_type: "image_url",
       url: trimmed,
@@ -164,18 +303,20 @@ export async function publishPinToPinterest(
   settings: AppSettings
 ): Promise<PublishResult> {
   const token = settings.pinterestAccessToken.trim();
+  const baseUrl = getBaseUrl(settings.pinterestSandbox);
   const fullDescription = composeFullDescription(pin, settings.defaultDisclosure);
 
   if (settings.dryRunMode || !token) {
     const fakeId = `sim_${Date.now().toString(36)}`;
+    const kindLabel = pin.mediaKind === "video" ? "Video Pin" : "Pin";
     return {
       mode: "simulated",
       status: "simulated",
       pinterestPinId: fakeId,
       pinterestPinUrl: undefined,
       message: !token
-        ? "Simulated publish succeeded (no Pinterest Access Token set yet). Connect your token in Settings to post live."
-        : "Simulated publish succeeded (Dry-Run Mode is ON). Turn off Dry-Run Mode in Settings to post live.",
+        ? `Simulated ${kindLabel} publish succeeded (no Pinterest Access Token set yet). Connect your token in Settings to post live.`
+        : `Simulated ${kindLabel} publish succeeded (Dry-Run Mode is ON). Turn off Dry-Run Mode in Settings to post live.`,
     };
   }
 
@@ -189,7 +330,7 @@ export async function publishPinToPinterest(
 
   let mediaSource: Record<string, unknown> | null = null;
   try {
-    mediaSource = await resolveMediaSource(pin.mediaUrl, pin.mediaKind);
+    mediaSource = await resolveMediaSource(pin, baseUrl, token);
   } catch (err) {
     return {
       mode: "live",
@@ -202,7 +343,7 @@ export async function publishPinToPinterest(
     return {
       mode: "live",
       status: "failed",
-      message: "Please attach a product image (upload or HTTPS URL) before publishing.",
+      message: "Please attach a product image or generated 9:16 video before publishing.",
     };
   }
 
@@ -216,7 +357,7 @@ export async function publishPinToPinterest(
   };
 
   try {
-    const res = await fetch(`${getBaseUrl(settings.pinterestSandbox)}/pins`, {
+    const res = await fetch(`${baseUrl}/pins`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,

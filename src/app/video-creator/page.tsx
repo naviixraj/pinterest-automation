@@ -5,14 +5,19 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
+  CheckCircle2,
   Download,
   Film,
+  Instagram,
+  Link2,
   Loader2,
+  Send,
   Sparkles,
   Trash2,
   Upload,
-  CheckCircle2,
+  Wand2,
 } from "lucide-react";
+import type { PinterestBoard, PublicSettings } from "@/lib/types";
 
 type ThemeKey = "red" | "orange" | "dark";
 type MotionKey = "zoom_in" | "zoom_out" | "static";
@@ -22,6 +27,19 @@ interface UploadedSlide {
   file: File;
   objectUrl: string;
   name: string;
+}
+
+interface VideoScene {
+  label: string;
+  headline: string;
+  subline: string;
+}
+
+interface SeoPack {
+  title: string;
+  description: string;
+  hashtags: string[];
+  altText: string;
 }
 
 const THEMES: Record<
@@ -34,7 +52,6 @@ const THEMES: Record<
     badgeText: string;
     ctaBg: string;
     ctaText: string;
-    accent: string;
   }
 > = {
   red: {
@@ -45,7 +62,6 @@ const THEMES: Record<
     badgeText: "#ffffff",
     ctaBg: "#e60023",
     ctaText: "#ffffff",
-    accent: "#ff4d67",
   },
   orange: {
     label: "Amazon Deal",
@@ -55,7 +71,6 @@ const THEMES: Record<
     badgeText: "#111827",
     ctaBg: "#ff9900",
     ctaText: "#111827",
-    accent: "#febd69",
   },
   dark: {
     label: "Luxury Dark",
@@ -65,7 +80,6 @@ const THEMES: Record<
     badgeText: "#09090b",
     ctaBg: "#ffffff",
     ctaText: "#09090b",
-    accent: "#a1a1aa",
   },
 };
 
@@ -129,8 +143,9 @@ async function renderSlideToCanvas(
   canvas: HTMLCanvasElement,
   slideUrl: string | null,
   opts: {
+    sceneLabel?: string;
     hookText: string;
-    productName: string;
+    sublineText: string;
     priceTag: string;
     ctaText: string;
     theme: ThemeKey;
@@ -147,14 +162,12 @@ async function renderSlideToCanvas(
 
   const t = THEMES[opts.theme];
 
-  // Background gradient
   const grad = ctx.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, t.bgTop);
   grad.addColorStop(1, t.bgBottom);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle blurred backdrop image if available
   let img: HTMLImageElement | null = null;
   if (slideUrl) {
     try {
@@ -172,20 +185,18 @@ async function renderSlideToCanvas(
     }
   }
 
-  // Dark vignette overlay for crisp text readability
   const vig = ctx.createLinearGradient(0, 0, 0, H);
-  vig.addColorStop(0, "rgba(0,0,0,0.65)");
+  vig.addColorStop(0, "rgba(0,0,0,0.68)");
   vig.addColorStop(0.28, "rgba(0,0,0,0.18)");
   vig.addColorStop(0.72, "rgba(0,0,0,0.18)");
-  vig.addColorStop(1, "rgba(0,0,0,0.78)");
+  vig.addColorStop(1, "rgba(0,0,0,0.82)");
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, W, H);
 
-  // Center product card frame
   const cardX = 72;
-  const cardY = 390;
+  const cardY = 400;
   const cardW = W - 144;
-  const cardH = 1020;
+  const cardH = 1000;
 
   ctx.save();
   drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 48);
@@ -215,7 +226,26 @@ async function renderSlideToCanvas(
     ctx.fillText("Upload Product Photos", W / 2, cardY + cardH / 2);
   }
 
-  // Price / Deal Badge (top-right corner of card)
+  // Optional Scene Label Pill (top-left of card)
+  if (opts.sceneLabel?.trim()) {
+    ctx.font = "700 30px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+    const labelW = ctx.measureText(opts.sceneLabel.toUpperCase()).width + 52;
+    ctx.save();
+    drawRoundedRect(ctx, cardX + 28, cardY + 28, labelW, 64, 32);
+    ctx.fillStyle = "rgba(0,0,0,0.72)";
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = "#ffffff";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(
+      opts.sceneLabel.toUpperCase(),
+      cardX + 28 + labelW / 2,
+      cardY + 60
+    );
+  }
+
+  // Price Badge (top-right of card)
   if (opts.priceTag.trim()) {
     ctx.font = "800 42px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
     const textW = ctx.measureText(opts.priceTag.trim()).width;
@@ -237,7 +267,7 @@ async function renderSlideToCanvas(
     ctx.fillText(opts.priceTag.trim(), px + pillW / 2, py + pillH / 2 + 2);
   }
 
-  // Slide progress pills at very top
+  // Slide progress pills
   if (opts.totalSlides > 1) {
     const gap = 14;
     const totalW = W - 160;
@@ -249,30 +279,38 @@ async function renderSlideToCanvas(
     }
   }
 
-  // Hook headline
+  // Headline (per-scene or global hook)
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
   ctx.font = "900 66px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
   ctx.fillStyle = "#ffffff";
-  const hookLines = wrapText(ctx, opts.hookText || "VIRAL AMAZON INDIA FIND 🔥", W - 120).slice(0, 2);
+  const hookLines = wrapText(
+    ctx,
+    opts.hookText || "VIRAL AMAZON INDIA FIND 🔥",
+    W - 120
+  ).slice(0, 2);
   let hy = 152;
   for (const line of hookLines) {
     ctx.fillText(line, W / 2, hy);
     hy += 82;
   }
 
-  // Product Name below card
+  // Subline below card
   ctx.textBaseline = "top";
-  ctx.font = "800 52px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
+  ctx.font = "800 50px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
   ctx.fillStyle = "#ffffff";
-  const prodLines = wrapText(ctx, opts.productName || "Your Product Name Here", W - 130).slice(0, 2);
-  let pyText = 1465;
+  const prodLines = wrapText(
+    ctx,
+    opts.sublineText || "Your Product Name Here",
+    W - 130
+  ).slice(0, 2);
+  let pyText = 1458;
   for (const line of prodLines) {
     ctx.fillText(line, W / 2, pyText);
-    pyText += 66;
+    pyText += 64;
   }
 
-  // CTA Pill at bottom
+  // CTA Button
   const cta = (opts.ctaText || "Tap Link to Shop on Amazon.in").trim();
   ctx.font = "800 40px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
   const ctaW = Math.min(Math.max(ctx.measureText(cta).width + 96, 560), W - 120);
@@ -293,7 +331,7 @@ async function renderSlideToCanvas(
   ctx.textBaseline = "middle";
   ctx.fillText(cta, W / 2, ctaY + ctaH / 2 + 2);
 
-  // Subtle affiliate footer
+  // Affiliate disclosure footer
   ctx.font = "500 26px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif";
   ctx.fillStyle = "rgba(255,255,255,0.68)";
   ctx.textBaseline = "top";
@@ -302,7 +340,22 @@ async function renderSlideToCanvas(
 
 export default function VideoCreatorPage() {
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  const [settings, setSettings] = useState<PublicSettings | null>(null);
+  const [boards, setBoards] = useState<PinterestBoard[]>([]);
+  const [boardId, setBoardId] = useState("");
+  const [boardName, setBoardName] = useState("");
+
+  // Inputs (IG Reel ref + Amazon link + slides)
+  const [instagramUrl, setInstagramUrl] = useState("");
+  const [instagramCaption, setInstagramCaption] = useState("");
+  const [amazonRawUrl, setAmazonRawUrl] = useState("");
+  const [amazonAffiliateUrl, setAmazonAffiliateUrl] = useState("");
+  const [amazonAsin, setAmazonAsin] = useState<string | null>(null);
+
   const [slides, setSlides] = useState<UploadedSlide[]>([]);
+  const [scenes, setScenes] = useState<VideoScene[]>([]);
+  const [seoPack, setSeoPack] = useState<SeoPack | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
   const [hookText, setHookText] = useState(HOOK_PRESETS[0]);
@@ -313,29 +366,60 @@ export default function VideoCreatorPage() {
   const [motion, setMotion] = useState<MotionKey>("zoom_in");
   const [durationPerSlide, setDurationPerSlide] = useState(2.5);
 
+  const [scripting, setScripting] = useState(false);
   const [rendering, setRendering] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [pipelineNote, setPipelineNote] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [publishMsg, setPublishMsg] = useState("");
+
   const [generated, setGenerated] = useState<{
     url: string;
+    coverImageUrl?: string;
     filename: string;
     durationSeconds: number;
     resolution: string;
   } | null>(null);
 
   useEffect(() => {
+    fetch("/api/settings")
+      .then((r) => r.json())
+      .then((s: PublicSettings) => {
+        setSettings(s);
+        setBoardId(s.defaultBoardId);
+        setBoardName(s.defaultBoardName);
+      })
+      .catch(() => null);
+
+    fetch("/api/pinterest/boards")
+      .then((r) => r.json())
+      .then((d: { boards: PinterestBoard[] }) => {
+        setBoards(d.boards || []);
+        if (d.boards?.length && !boardId) {
+          setBoardId(d.boards[0].id);
+          setBoardName(d.boards[0].name);
+        }
+      })
+      .catch(() => null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     const canvas = previewCanvasRef.current;
     if (!canvas) return;
     const currentSlide = slides[activeIndex] || null;
+    const currentScene = scenes[activeIndex] || null;
     renderSlideToCanvas(canvas, currentSlide?.objectUrl || null, {
-      hookText,
-      productName,
+      sceneLabel: currentScene?.label,
+      hookText: currentScene?.headline || hookText,
+      sublineText: currentScene?.subline || productName,
       priceTag,
       ctaText,
       theme,
       slideIndex: activeIndex,
       totalSlides: Math.max(slides.length, 1),
     });
-  }, [slides, activeIndex, hookText, productName, priceTag, ctaText, theme]);
+  }, [slides, scenes, activeIndex, hookText, productName, priceTag, ctaText, theme]);
 
   function handleAddFiles(files: FileList | null) {
     if (!files) return;
@@ -358,10 +442,12 @@ export default function VideoCreatorPage() {
 
   function removeSlide(id: string) {
     setSlides((prev) => {
-      const target = prev.find((s) => s.id === id);
+      const idx = prev.findIndex((s) => s.id === id);
+      const target = prev[idx];
       if (target) URL.revokeObjectURL(target.objectUrl);
       const filtered = prev.filter((s) => s.id !== id);
-      setActiveIndex((idx) => Math.max(0, Math.min(idx, filtered.length - 1)));
+      setScenes((sc) => sc.filter((_, i) => i !== idx));
+      setActiveIndex((cur) => Math.max(0, Math.min(cur, filtered.length - 1)));
       return filtered;
     });
   }
@@ -375,30 +461,135 @@ export default function VideoCreatorPage() {
       copy.splice(nextIndex, 0, item);
       return copy;
     });
+    setScenes((prev) => {
+      if (prev.length !== slides.length) return prev;
+      const copy = [...prev];
+      const [item] = copy.splice(index, 1);
+      copy.splice(nextIndex, 0, item);
+      return copy;
+    });
     setActiveIndex(nextIndex);
   }
 
-  async function handleGenerateVideo() {
+  function updateScene(index: number, patch: Partial<VideoScene>) {
+    setScenes((prev) => {
+      const copy = [...prev];
+      if (!copy[index]) return prev;
+      copy[index] = { ...copy[index], ...patch };
+      return copy;
+    });
+  }
+
+  async function tagAmazonLinkIfPresent(): Promise<{
+    affiliateUrl: string;
+    asin: string | null;
+  }> {
+    if (!amazonRawUrl.trim() && !productName.trim()) {
+      return { affiliateUrl: amazonAffiliateUrl, asin: amazonAsin };
+    }
+    const res = await fetch("/api/amazon/tag", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        rawUrl: amazonRawUrl.trim(),
+        keyword: productName.trim(),
+      }),
+    });
+    const data = await res.json();
+    const url = data.affiliateUrl || amazonRawUrl.trim();
+    const asin = data.asin || null;
+    setAmazonAffiliateUrl(url);
+    setAmazonAsin(asin);
+    return { affiliateUrl: url, asin };
+  }
+
+  async function handleGenerateScript(): Promise<{
+    scenes: VideoScene[];
+    hookText: string;
+    priceTag: string;
+    ctaText: string;
+    seo: SeoPack;
+  } | null> {
+    if (!productName.trim()) {
+      setErrorMsg("Enter a product name first so AI can write the video script.");
+      return null;
+    }
+    setScripting(true);
+    setErrorMsg("");
+    setPipelineNote("");
+
+    try {
+      await tagAmazonLinkIfPresent();
+      const res = await fetch("/api/ai/script", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productName: productName.trim(),
+          instagramUrl: instagramUrl.trim(),
+          caption: instagramCaption.trim(),
+          priceHint: priceTag.trim(),
+          slideCount: Math.max(slides.length, 3),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || "Failed to generate script.");
+        return null;
+      }
+      setHookText(data.hookText || hookText);
+      setPriceTag(data.priceTag || priceTag);
+      setCtaText(data.ctaText || ctaText);
+      setScenes(data.scenes || []);
+      setSeoPack(data.seo || null);
+      setPipelineNote(data.note || "Script & SEO pack generated!");
+      return {
+        scenes: data.scenes || [],
+        hookText: data.hookText || hookText,
+        priceTag: data.priceTag || priceTag,
+        ctaText: data.ctaText || ctaText,
+        seo: data.seo,
+      };
+    } catch {
+      setErrorMsg("Could not reach AI script generator.");
+      return null;
+    } finally {
+      setScripting(false);
+    }
+  }
+
+  async function handleGenerateVideo(override?: {
+    scenes: VideoScene[];
+    hookText: string;
+    priceTag: string;
+    ctaText: string;
+  }) {
     if (slides.length === 0) {
       setErrorMsg("Upload at least 1 product image first.");
-      return;
+      return null;
     }
     setRendering(true);
     setErrorMsg("");
     setGenerated(null);
 
     try {
+      const activeScenes = override?.scenes ?? scenes;
+      const activeHook = override?.hookText ?? hookText;
+      const activePrice = override?.priceTag ?? priceTag;
+      const activeCta = override?.ctaText ?? ctaText;
+
       const form = new FormData();
       form.append("durationPerSlide", String(durationPerSlide));
       form.append("motion", motion);
 
       const offscreen = document.createElement("canvas");
       for (let i = 0; i < slides.length; i++) {
+        const sc = activeScenes[i] || null;
         await renderSlideToCanvas(offscreen, slides[i].objectUrl, {
-          hookText,
-          productName,
-          priceTag,
-          ctaText,
+          sceneLabel: sc?.label,
+          hookText: sc?.headline || activeHook,
+          sublineText: sc?.subline || productName,
+          priceTag: activePrice,
+          ctaText: activeCta,
           theme,
           slideIndex: i,
           totalSlides: slides.length,
@@ -419,15 +610,121 @@ export default function VideoCreatorPage() {
       const data = await res.json();
       if (!res.ok) {
         setErrorMsg(data.error || "Video rendering failed.");
-        return;
+        return null;
       }
       setGenerated(data);
+      return data as {
+        url: string;
+        coverImageUrl?: string;
+        filename: string;
+        durationSeconds: number;
+        resolution: string;
+      };
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Failed to generate video.");
+      return null;
     } finally {
       setRendering(false);
     }
   }
+
+  async function handlePublishVideoPin(videoOverride?: {
+    url: string;
+    coverImageUrl?: string;
+  }) {
+    const targetVideo = videoOverride ?? generated;
+    if (!targetVideo?.url) {
+      setErrorMsg("Generate the 9:16 MP4 video first.");
+      return;
+    }
+    setPublishing(true);
+    setErrorMsg("");
+    setPublishMsg("");
+
+    try {
+      const tagged = await tagAmazonLinkIfPresent();
+      const seo = seoPack || {
+        title: `${productName || "Viral Amazon.in Find"} | Must-Have Deal`,
+        description: `Check out ${productName || "this viral find"} on Amazon.in! Tap the link for latest price, reviews, and availability.`,
+        hashtags: ["#amazonfinds", "#amazonindia", "#viralproducts"],
+        altText: `Video of ${productName || "Amazon.in product"}`,
+      };
+
+      const res = await fetch("/api/pinterest/publish", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          productName: productName.trim() || seo.title,
+          keyword: productName.trim(),
+          instagramUrl: instagramUrl.trim(),
+          instagramCaption: instagramCaption.trim(),
+          amazonRawUrl: amazonRawUrl.trim(),
+          amazonAsin: tagged.asin,
+          amazonAffiliateUrl: tagged.affiliateUrl,
+          title: seo.title,
+          description: seo.description,
+          hashtags: seo.hashtags,
+          altText: seo.altText,
+          includeDisclosure: true,
+          boardId,
+          boardName,
+          mediaKind: "video",
+          mediaUrl: targetVideo.url,
+          coverImageUrl: targetVideo.coverImageUrl,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || "Publishing failed.");
+        return;
+      }
+      if (data?.result?.status === "failed") {
+        setErrorMsg(data.result.message || "Pinterest publishing failed.");
+      } else {
+        setPublishMsg(data?.result?.message || "Video Pin published!");
+      }
+    } catch {
+      setErrorMsg("Failed to publish video Pin.");
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  async function handleOneClickPipeline() {
+    if (!productName.trim()) {
+      setErrorMsg("Enter a Product Name first.");
+      return;
+    }
+    if (slides.length === 0) {
+      setErrorMsg("Upload at least 1 product image first.");
+      return;
+    }
+    const blueprint = await handleGenerateScript();
+    if (!blueprint) return;
+    const video = await handleGenerateVideo(blueprint);
+    if (!video) return;
+    await handlePublishVideoPin(video);
+  }
+
+  const studioQuery = generated
+    ? new URLSearchParams({
+        mediaUrl: generated.url,
+        mediaKind: "video",
+        ...(generated.coverImageUrl ? { coverImageUrl: generated.coverImageUrl } : {}),
+        ...(productName ? { productName } : {}),
+        ...(amazonAffiliateUrl ? { amazonUrl: amazonAffiliateUrl } : {}),
+        ...(instagramUrl ? { instagramUrl } : {}),
+        ...(instagramCaption ? { instagramCaption } : {}),
+        ...(seoPack?.title ? { title: seoPack.title } : {}),
+        ...(seoPack?.description ? { description: seoPack.description } : {}),
+        ...(seoPack?.hashtags?.length
+          ? { hashtags: seoPack.hashtags.join(" ") }
+          : {}),
+        ...(seoPack?.altText ? { altText: seoPack.altText } : {}),
+      }).toString()
+    : "";
+
+  const isBusy = scripting || rendering || publishing;
 
   return (
     <div className="space-y-6">
@@ -435,28 +732,35 @@ export default function VideoCreatorPage() {
         <div className="space-y-2">
           <span className="studio-eyebrow">
             <Film className="h-3 w-3" />
-            FFmpeg Studio
+            100% Free AI + FFmpeg Pipeline
           </span>
           <h1 className="text-3xl font-extrabold tracking-tight text-zinc-950">
             9:16 Auto Video Creator
           </h1>
           <p className="text-sm text-zinc-500">
-            Turn product photos into scroll-stopping 1080×1920 vertical MP4
-            video Pins—zero copyright risk.
+            Paste an IG Reel reference + Amazon.in link + photos → AI writes
+            multi-scene script & SEO → renders watermark-free MP4 → posts to
+            Pinterest.
           </p>
         </div>
         <button
           type="button"
-          onClick={handleGenerateVideo}
-          disabled={rendering || slides.length === 0}
+          onClick={handleOneClickPipeline}
+          disabled={isBusy}
           className="studio-btn-primary px-5 py-2.5 text-sm"
         >
-          {rendering ? (
+          {isBusy ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            <Film className="h-4 w-4" />
+            <Wand2 className="h-4 w-4" />
           )}
-          {rendering ? "Rendering MP4..." : "Generate 9:16 MP4 Video"}
+          {scripting
+            ? "Writing Script..."
+            : rendering
+              ? "Rendering MP4..."
+              : publishing
+                ? "Posting to Pinterest..."
+                : "One-Click: Build & Post"}
         </button>
       </header>
 
@@ -466,16 +770,32 @@ export default function VideoCreatorPage() {
         </div>
       )}
 
+      {pipelineNote && (
+        <div className="flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-4 py-3 text-xs font-medium text-violet-900">
+          <Sparkles className="h-4 w-4 shrink-0 text-violet-600" />
+          <span>{pipelineNote}</span>
+        </div>
+      )}
+
+      {publishMsg && (
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{publishMsg}</span>
+        </div>
+      )}
+
       {generated && (
         <div className="flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-2.5">
             <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
             <div>
               <p className="text-sm font-bold text-emerald-900">
-                Video Pin ready! ({generated.resolution} • {generated.durationSeconds}s MP4)
+                Watermark-free video ready! ({generated.resolution} •{" "}
+                {generated.durationSeconds}s MP4)
               </p>
               <p className="text-xs text-emerald-800">
-                Saved locally to <code>{generated.url}</code>
+                Saved to <code>{generated.url}</code>
+                {generated.coverImageUrl && " + auto cover JPG"}
               </p>
             </div>
           </div>
@@ -488,14 +808,27 @@ export default function VideoCreatorPage() {
               <Download className="h-3.5 w-3.5" />
               Download MP4
             </a>
+            <button
+              type="button"
+              onClick={() => handlePublishVideoPin()}
+              disabled={publishing}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[var(--accent-hover)] disabled:opacity-60"
+            >
+              {publishing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
+              {settings?.dryRunMode || !settings?.hasPinterestToken
+                ? "Simulate Post Video"
+                : "Post Video Pin"}
+            </button>
             <Link
-              href={`/?mediaUrl=${encodeURIComponent(
-                generated.url
-              )}&mediaKind=video&productName=${encodeURIComponent(productName)}`}
+              href={`/?${studioQuery}`}
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Use in Pin Studio
+              Edit in Pin Studio
             </Link>
           </div>
         </div>
@@ -504,10 +837,108 @@ export default function VideoCreatorPage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Controls */}
         <div className="space-y-5 lg:col-span-7">
+          {/* Step 1: IG Ref + Amazon Link */}
+          <section className="studio-card space-y-4 p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-zinc-900">
+                <Instagram className="h-4 w-4 text-pink-600" />
+                1. Reference IG Reel & Amazon.in Link
+              </h2>
+              <button
+                type="button"
+                onClick={handleGenerateScript}
+                disabled={scripting}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-violet-700 disabled:opacity-60"
+              >
+                {scripting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Wand2 className="h-3.5 w-3.5" />
+                )}
+                Auto-Write Script & SEO
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-600">
+                  Product Name *
+                </label>
+                <input
+                  type="text"
+                  value={productName}
+                  onChange={(e) => setProductName(e.target.value)}
+                  placeholder="e.g. 360° Rotating Spice Rack"
+                  className="studio-input px-3.5 py-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-600">
+                  Price / Deal Badge
+                </label>
+                <input
+                  type="text"
+                  value={priceTag}
+                  onChange={(e) => setPriceTag(e.target.value)}
+                  placeholder="e.g. Under ₹499"
+                  className="studio-input px-3.5 py-2.5 text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-zinc-600">
+                  Instagram Reel URL (reference)
+                </label>
+                <input
+                  type="url"
+                  value={instagramUrl}
+                  onChange={(e) => setInstagramUrl(e.target.value)}
+                  placeholder="https://www.instagram.com/reel/..."
+                  className="studio-input px-3.5 py-2.5 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 flex items-center gap-1 text-xs font-medium text-zinc-600">
+                  <Link2 className="h-3 w-3 text-orange-600" />
+                  Amazon.in Product / Affiliate Link
+                </label>
+                <input
+                  type="url"
+                  value={amazonRawUrl}
+                  onChange={(e) => setAmazonRawUrl(e.target.value)}
+                  placeholder="amazon.in/dp/... or amzn.to/..."
+                  className="studio-input px-3.5 py-2.5 text-sm"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-zinc-600">
+                Reference Caption / Hook Notes (optional)
+              </label>
+              <textarea
+                rows={2}
+                value={instagramCaption}
+                onChange={(e) => setInstagramCaption(e.target.value)}
+                placeholder="Briefly describe what made the Reel catchy (e.g. saves kitchen space, spins smoothly, fits 18 jars)..."
+                className="studio-input px-3.5 py-2 text-sm"
+              />
+            </div>
+
+            {amazonAffiliateUrl && (
+              <p className="rounded-lg bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-800 break-all">
+                Tagged Link: {amazonAffiliateUrl}
+              </p>
+            )}
+          </section>
+
+          {/* Step 2: Product Images */}
           <section className="studio-card p-5 sm:p-6">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-sm font-bold text-zinc-900">
-                1. Product Images ({slides.length}/6)
+                2. Product Images ({slides.length}/6)
               </h2>
               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800">
                 <Upload className="h-3.5 w-3.5" />
@@ -529,7 +960,7 @@ export default function VideoCreatorPage() {
                   Click to upload 1–6 product photos
                 </p>
                 <p className="mt-0.5 text-[11px] text-zinc-500">
-                  JPG, PNG, or WebP — clean product images work best
+                  JPG, PNG, or WebP — each image becomes an animated scene
                 </p>
                 <input
                   type="file"
@@ -558,7 +989,7 @@ export default function VideoCreatorPage() {
                       className="h-28 w-full object-cover"
                     />
                     <span className="absolute left-1.5 top-1.5 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                      #{idx + 1}
+                      {scenes[idx]?.label || `#${idx + 1}`}
                     </span>
                     <div className="flex items-center justify-between bg-white px-2 py-1">
                       <div className="flex gap-1">
@@ -600,16 +1031,55 @@ export default function VideoCreatorPage() {
                 ))}
               </div>
             )}
+
+            {/* Per-scene editable AI script */}
+            {scenes.length > 0 && (
+              <div className="mt-4 space-y-2.5 border-t border-[var(--border)] pt-4">
+                <p className="text-xs font-bold text-zinc-700">
+                  AI Video Scenes (click to edit per slide):
+                </p>
+                {scenes.slice(0, Math.max(slides.length, scenes.length)).map((sc, idx) => (
+                  <div
+                    key={idx}
+                    onClick={() => idx < slides.length && setActiveIndex(idx)}
+                    className={`grid grid-cols-1 gap-2 rounded-xl border p-2.5 sm:grid-cols-12 ${
+                      idx === activeIndex
+                        ? "border-violet-300 bg-violet-50/50"
+                        : "border-[var(--border)] bg-zinc-50/50"
+                    }`}
+                  >
+                    <span className="flex items-center text-[11px] font-bold uppercase text-violet-700 sm:col-span-2">
+                      #{idx + 1} {sc.label}
+                    </span>
+                    <input
+                      type="text"
+                      value={sc.headline}
+                      onChange={(e) => updateScene(idx, { headline: e.target.value })}
+                      className="studio-input px-2.5 py-1.5 text-xs sm:col-span-5"
+                      placeholder="Scene headline"
+                    />
+                    <input
+                      type="text"
+                      value={sc.subline}
+                      onChange={(e) => updateScene(idx, { subline: e.target.value })}
+                      className="studio-input px-2.5 py-1.5 text-xs sm:col-span-5"
+                      placeholder="Supporting text"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
 
+          {/* Step 3: Style, Motion & Target Board */}
           <section className="studio-card space-y-4 p-5 sm:p-6">
             <h2 className="text-sm font-bold text-zinc-900">
-              2. Hook Text & Branding
+              3. Hook Override, Motion & Target Board
             </h2>
 
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-600">
-                Top Hook Headline
+                Global Hook Headline (used if no AI scene text)
               </label>
               <input
                 type="text"
@@ -634,47 +1104,36 @@ export default function VideoCreatorPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-medium text-zinc-600">
-                  Product Name
+                  Bottom Call-to-Action Button
                 </label>
                 <input
                   type="text"
-                  value={productName}
-                  onChange={(e) => setProductName(e.target.value)}
-                  placeholder="e.g. 360° Rotating Spice Rack"
+                  value={ctaText}
+                  onChange={(e) => setCtaText(e.target.value)}
                   className="studio-input px-3.5 py-2.5 text-sm"
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-medium text-zinc-600">
-                  Price / Deal Badge
+                  Pinterest Board
                 </label>
-                <input
-                  type="text"
-                  value={priceTag}
-                  onChange={(e) => setPriceTag(e.target.value)}
-                  placeholder="e.g. Under ₹499"
-                  className="studio-input px-3.5 py-2.5 text-sm"
-                />
+                <select
+                  value={boardId}
+                  onChange={(e) => {
+                    const selected = boards.find((b) => b.id === e.target.value);
+                    setBoardId(e.target.value);
+                    setBoardName(selected?.name || "");
+                  }}
+                  className="studio-input px-3 py-2.5 text-sm"
+                >
+                  {boards.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name} {b.isDemo ? "(Demo)" : ""}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-600">
-                Bottom Call-to-Action Button Text
-              </label>
-              <input
-                type="text"
-                value={ctaText}
-                onChange={(e) => setCtaText(e.target.value)}
-                className="studio-input px-3.5 py-2.5 text-sm"
-              />
-            </div>
-          </section>
-
-          <section className="studio-card space-y-4 p-5 sm:p-6">
-            <h2 className="text-sm font-bold text-zinc-900">
-              3. Style, Motion & Pacing
-            </h2>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
@@ -684,7 +1143,7 @@ export default function VideoCreatorPage() {
                 <select
                   value={theme}
                   onChange={(e) => setTheme(e.target.value as ThemeKey)}
-                  className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3 py-2 text-sm outline-none"
+                  className="studio-input px-3 py-2 text-sm"
                 >
                   {(Object.keys(THEMES) as ThemeKey[]).map((key) => (
                     <option key={key} value={key}>
@@ -700,7 +1159,7 @@ export default function VideoCreatorPage() {
                 <select
                   value={motion}
                   onChange={(e) => setMotion(e.target.value as MotionKey)}
-                  className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3 py-2 text-sm outline-none"
+                  className="studio-input px-3 py-2 text-sm"
                 >
                   <option value="zoom_in">Smooth Zoom In</option>
                   <option value="zoom_out">Smooth Zoom Out</option>
@@ -714,7 +1173,7 @@ export default function VideoCreatorPage() {
                 <select
                   value={durationPerSlide}
                   onChange={(e) => setDurationPerSlide(Number(e.target.value))}
-                  className="w-full rounded-xl border border-[var(--border)] bg-zinc-50 px-3 py-2 text-sm outline-none"
+                  className="studio-input px-3 py-2 text-sm"
                 >
                   <option value={2}>2.0s (fast)</option>
                   <option value={2.5}>2.5s (balanced)</option>
@@ -722,6 +1181,22 @@ export default function VideoCreatorPage() {
                   <option value={4}>4.0s (relaxed)</option>
                 </select>
               </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => handleGenerateVideo()}
+                disabled={rendering || slides.length === 0}
+                className="studio-btn-secondary px-4 py-2 text-xs"
+              >
+                {rendering ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Film className="h-3.5 w-3.5" />
+                )}
+                Render MP4 Only
+              </button>
             </div>
           </section>
         </div>
@@ -769,6 +1244,19 @@ export default function VideoCreatorPage() {
                       aria-label={`Preview slide ${idx + 1}`}
                     />
                   ))}
+                </div>
+              )}
+
+              {seoPack && (
+                <div className="mt-4 space-y-1.5 rounded-2xl border border-[var(--border)] bg-zinc-50 p-3 text-xs">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-violet-700">
+                    Generated Pinterest SEO Copy
+                  </p>
+                  <p className="font-bold text-zinc-900">{seoPack.title}</p>
+                  <p className="line-clamp-3 text-zinc-600">{seoPack.description}</p>
+                  <p className="text-[11px] font-medium text-sky-700">
+                    {seoPack.hashtags.join(" ")}
+                  </p>
                 </div>
               )}
             </div>

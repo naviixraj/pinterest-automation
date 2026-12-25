@@ -19,6 +19,7 @@ export interface PinDraft {
   boardName: string;
   mediaKind: MediaKind;
   mediaUrl: string;
+  coverImageUrl?: string;
   status: PinStatus;
   pinterestPinId?: string;
   pinterestPinUrl?: string;

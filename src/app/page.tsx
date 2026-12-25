@@ -40,6 +40,7 @@ export default function PinStudioPage() {
   // Media
   const [mediaUrl, setMediaUrl] = useState("");
   const [mediaKind, setMediaKind] = useState<MediaKind>("none");
+  const [coverImageUrl, setCoverImageUrl] = useState("");
   const [uploading, setUploading] = useState(false);
 
   // Step 2: Amazon
@@ -74,15 +75,34 @@ export default function PinStudioPage() {
     const params = new URLSearchParams(window.location.search);
     const qMediaUrl = params.get("mediaUrl");
     const qMediaKind = params.get("mediaKind");
+    const qCoverUrl = params.get("coverImageUrl");
     const qProductName = params.get("productName");
+    const qAmazonUrl = params.get("amazonUrl");
+    const qTitle = params.get("title");
+    const qDesc = params.get("description");
+    const qTags = params.get("hashtags");
+    const qAlt = params.get("altText");
+    const qIgUrl = params.get("instagramUrl");
+    const qIgCaption = params.get("instagramCaption");
     if (qMediaUrl) {
       setMediaUrl(qMediaUrl);
       setMediaKind(qMediaKind === "video" ? "video" : "image");
     }
+    if (qCoverUrl) setCoverImageUrl(qCoverUrl);
     if (qProductName) {
       setProductName(qProductName);
       setKeyword(qProductName);
     }
+    if (qAmazonUrl) {
+      setAmazonRawUrl(qAmazonUrl);
+      setAmazonAffiliateUrl(qAmazonUrl);
+    }
+    if (qTitle) setTitle(qTitle);
+    if (qDesc) setDescription(qDesc);
+    if (qTags) setHashtagsText(qTags);
+    if (qAlt) setAltText(qAlt);
+    if (qIgUrl) setInstagramUrl(qIgUrl);
+    if (qIgCaption) setInstagramCaption(qIgCaption);
 
     fetch("/api/settings")
       .then((r) => r.json())
@@ -249,6 +269,7 @@ export default function PinStudioPage() {
       boardName,
       mediaKind,
       mediaUrl: mediaUrl.trim(),
+      coverImageUrl: coverImageUrl.trim() || undefined,
     };
   }
 
